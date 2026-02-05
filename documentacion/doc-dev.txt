@@ -1,0 +1,76 @@
+DESPLIEGUE EN .DEV
+
+1. Para el despliegue con dev, creamos el archivo docker-compose.dev.yml.
+2. Configuramos el archivo recién creado con la conexion a nuestra base de datos.
+    En este caso nuestro archivo debe quedar asi, ya que hacemos la conexion con la base de datos de postgres y la conectamos alaravel :
+        services:
+  db-dev:
+    image: postgres:16
+    container_name: postgres_dev
+    restart: always
+    environment:
+      POSTGRES_DB: laravel
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: 1234
+    ports:
+      - "5432:5432"
+
+  # Contenedor de Laravel
+  app-dev:
+    build:
+      context: .        #ubicacion del dockerfile
+      dockerfile: Dockerfile
+    container_name: laravel_app_dev
+    depends_on:
+      - db-dev
+    ports:
+      - "8080:8000"
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: db-dev 
+      DB_PORT: 5432
+      DB_DATABASE: laravel
+      DB_USERNAME: admin
+      DB_PASSWORD: 1234
+      APP_KEY: ${APP_KEY}
+      APP_ENV: local
+      APP_DEBUG: "true"
+
+3. Creamos el archivo Dockerfile, lo posicionamos en la carpeta raiz de nuestro proyecto.
+    Configuramos nuestro Dockerfile, asi nos queda: 
+        
+            # Usar la imagen PHP 8.2 FPM
+            FROM php:8.2-fpm 
+
+            # 1. Instalar dependencias del sistema
+            RUN apt-get update && apt-get install -y \ 
+                git curl zip unzip libpng-dev libonig-dev libxml2-dev libzip-dev libicu-dev libpq-dev \ 
+                nodejs npm \ 
+                && docker-php-ext-install pdo pdo_pgsql mbstring zip exif pcntl gd intl \ 
+                && apt-get clean && rm -rf /var/lib/apt/lists/* # 2. Instalar Composer
+            COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+            # Directorio de trabajo
+            WORKDIR /var/www 
+
+            # Copiar archivos
+            COPY . . 
+
+            # 3. Instalar dependencias de PHP y Node
+            RUN composer install --optimize-autoloader --no-interaction
+            RUN npm install && npm run build 
+
+            # 4. Permisos
+            RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache
+
+            # 5. Puerto
+            EXPOSE 8000 
+
+            # 6. COMANDO FINAL (Todo en una línea)
+            # Espera 10 segundos, migra con datos de prueba y arranca
+            CMD sh -c "sleep 10 && php artisan migrate:fresh --seed --force && php artisan serve --host=0.0.0.0 --port=8000"
+
+
+4. Hemos creado un .dockerignore para que no de fallo con el .env
+5. lanzamos el comando docker compose -f docker-compose.dev.yml up --build -d  en la terminal.
+

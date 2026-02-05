@@ -1,0 +1,22 @@
+Documentacion para el despliegue local.
+
+1. creamos el archivo docker-compose.local.yml
+2. configuramos el archivo recién creado con la conexion a nuestra base de datos, normalmente las envs necesarias estan en .env
+    En este caso nuestro archivo debe quedar asi:
+        services:  
+  db:
+    image: postgres:16
+    container_name: local-pizza-db  #utiliza el nombre que quieras aqui
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=laravel
+      - POSTGRES_USER=admin     #puede ser diferene en tu caso
+      - POSTGRES_PASSWORD=1234      #pon la que tu tengas!
+  
+3. En nuestro caso tambien hemos tenido que crear y configurar el .env 
+
+4. Por ultimo lanzamos el comando php artisan migrate.
+
+Listo ✅✅✅
+

@@ -1,0 +1,12 @@
+services:  
+  db:
+    image: postgres:16
+    container_name: local-pizza-db
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=laravel
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=1234
+  
+
